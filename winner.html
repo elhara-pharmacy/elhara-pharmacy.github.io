@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسخة الفايزين — صيدلية الحارة</title>
+<style>
+  :root{--green:#0b3428;--green2:#14523f;--mint:#8fe3bd;--cream:#f4f1e8;--gold:#d9b46a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#14523f 0%,#0b3428 60%,#071f18 100%);
+       font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;color:var(--cream);
+       display:flex;align-items:center;justify-content:center;padding:24px}
+  .wrap{width:100%;max-width:520px;text-align:center}
+  h1{font-size:30px;margin:0 0 6px}
+  .sub{color:var(--mint);font-size:16px;margin:0 0 26px;line-height:1.7}
+  .card{background:rgba(255,255,255,.05);border:1px solid rgba(143,227,189,.25);border-radius:18px;padding:22px}
+  label{display:block;text-align:right;font-size:14px;color:var(--mint);margin:0 0 6px}
+  input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(143,227,189,.3);
+        background:rgba(0,0,0,.25);color:#fff;font-size:18px;font-family:inherit;margin-bottom:16px}
+  input:focus{outline:none;border-color:var(--mint)}
+  button{width:100%;padding:15px;border:0;border-radius:12px;background:var(--mint);color:#07231a;
+         font-size:18px;font-weight:700;font-family:inherit;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .err{color:#ff9d9d;font-size:15px;min-height:22px;margin-top:10px}
+  .out{margin-top:22px;display:none}
+  canvas{width:100%;height:auto;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  .hint{font-size:14px;color:#b9d9c9;margin-top:14px;line-height:1.7}
+  a.dl{display:inline-block;margin-top:14px;padding:12px 20px;border-radius:10px;background:var(--gold);
+       color:#22160a;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>نسخة الفايزين</h1>
+  <p class="sub">اللي خلّص تلاتين يوم في صيدلية الحارة، اكتب اسمك والكود اللي بعتناه لك، وخد شهادتك.</p>
+
+  <div class="card" id="form">
+    <label for="name">اسمك</label>
+    <input id="name" type="text" placeholder="اكتب اسمك زي ما تحب يظهر" autocomplete="off">
+    <label for="code">كود الفوز</label>
+    <input id="code" type="text" placeholder="الكود اللي وصلك في رسايل الصفحة" autocomplete="off">
+    <button id="go">اعمل الشهادة</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="out" id="out">
+    <canvas id="cv" width="1080" height="1350"></canvas>
+    <a class="dl" id="dl" download="shahada.png">نزّل الشهادة</a>
+    <p class="hint">تقدر تشاركها على صفحتك، ومنشن صفحة صيدلية الحارة.</p>
+  </div>
+</div>
+
+<script>
+const CODES = ["HARA30","HARA-30","HARA302026"]; // codes we hand out in DMs
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const err = document.getElementById('err');
+
+function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+function draw(name){
+  const W=1080,H=1350;
+  // background
+  const g=ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#124b3a'); g.addColorStop(.55,'#0b3428'); g.addColorStop(1,'#071f18');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // subtle circles
+  ctx.globalAlpha=.06; ctx.fillStyle='#8fe3bd';
+  for(let i=0;i<26;i++){const r=20+((i*97)%180);ctx.beginPath();ctx.arc((i*211)%W,(i*337)%H,r,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  // gold frame
+  ctx.strokeStyle='#d9b46a'; ctx.lineWidth=6; roundRect(ctx,50,50,W-100,H-100,26); ctx.stroke();
+  ctx.strokeStyle='rgba(217,180,106,.45)'; ctx.lineWidth=2; roundRect(ctx,74,74,W-148,H-148,18); ctx.stroke();
+
+  ctx.textAlign='center'; ctx.direction='rtl';
+  // brand
+  ctx.fillStyle='#8fe3bd'; ctx.font='600 44px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('صيدلية الحارة', W/2, 200);
+  // title
+  ctx.fillStyle='#f4f1e8'; ctx.font='700 92px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('شهادة إتمام', W/2, 340);
+  ctx.fillStyle='#d9b46a'; ctx.font='600 40px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('تلاتين يوم في الصيدلية', W/2, 412);
+
+  // name plate
+  ctx.strokeStyle='rgba(143,227,189,.35)'; ctx.lineWidth=2;
+  roundRect(ctx,140,500,W-280,190,20); ctx.stroke();
+  ctx.fillStyle='#ffffff'; ctx.font='700 78px "Noto Naskh Arabic",Tahoma,sans-serif';
+  let n=name; if(n.length>22) n=n.slice(0,22)+'…';
+  ctx.fillText(n, W/2, 620);
+  ctx.fillStyle='#8fe3bd'; ctx.font='500 34px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('أكمل تلاتين يوم ووصل لآخر اللعبة', W/2, 760);
+
+  // body
+  ctx.fillStyle='#e9f5ee'; ctx.font='500 36px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('من أول يوم ورثت فيه صيدلية جدك،', W/2, 870);
+  ctx.fillText('لآخر قرار في الدرج — خلّصتها.', W/2, 925);
+
+  // date
+  const d=new Date();
+  const ds=d.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
+  ctx.fillStyle='#d9b46a'; ctx.font='600 34px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText(ds, W/2, 1055);
+
+  // footer
+  ctx.fillStyle='#8fe3bd'; ctx.font='700 40px "Noto Naskh Arabic",Tahoma,sans-serif';
+  ctx.fillText('صيدلية الحارة', W/2, 1160);
+  ctx.fillStyle='#b9d9c9'; ctx.font='500 30px Tahoma,sans-serif';
+  ctx.fillText('elhara-pharmacy.github.io', W/2, 1215);
+}
+
+document.getElementById('go').onclick = () => {
+  const name=(document.getElementById('name').value||'').trim();
+  const code=(document.getElementById('code').value||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(name.length<2){ err.textContent='اكتب اسمك الأول.'; return; }
+  if(!CODES.includes(code)){ err.textContent='الكود مش صح. لو خلّصت اللعبة ابعت صورة شاشة الإتمام في رسايل الصفحة وهنبعتلك الكود.'; return; }
+  err.textContent='';
+  draw(name);
+  const out=document.getElementById('out'); out.style.display='block';
+  const dl=document.getElementById('dl');
+  cv.toBlob(b=>{ dl.href=URL.createObjectURL(b); dl.download='صيدلية-الحارة-شهادة-'+name+'.png'; },'image/png');
+  out.scrollIntoView({behavior:'smooth',block:'center'});
+};
+</script>
+</body>
+</html>
